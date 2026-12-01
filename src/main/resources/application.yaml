@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: YouPress
+
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: update
+
+ytdlp:
+  path: ${YTDLP_PATH:yt-dlp}
+  subs-tmp-dir-parent: ${SUBS_TMP_DIR_PARENT}
+
+llm:
+  base-url: ${LLM_BASE_URL}
+  api-key: ${LLM_API_KEY}
+  model: ${LLM_MODEL}
+  chunk-size-words: 2500
