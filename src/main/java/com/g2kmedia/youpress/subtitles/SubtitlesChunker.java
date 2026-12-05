@@ -9,11 +9,18 @@ import java.util.List;
 
 @Component
 public class SubtitlesChunker {
-    @Value("${llm.chunk-size-words}")
-    private int maxWords;
+    private final int maxWords;
+
+    public SubtitlesChunker(@Value("${llm.chunk-size-words}") int maxWords) {
+        if (maxWords <= 0) {
+            throw new IllegalArgumentException("llm.chunk-size-words must be > 0, got " + maxWords);
+        }
+
+        this.maxWords = maxWords;
+    }
 
     public List<String> splitIntoChunks(String subtitles) {
-        List<String> words = Arrays.asList(subtitles.split("\\s"));
+        List<String> words = Arrays.asList(subtitles.split("\\s+"));
         int totalWordCount = words.size();
 
         if (totalWordCount <= maxWords) {

@@ -10,5 +10,11 @@ public record LlmRequest(
         @JsonProperty("max_tokens") Integer maxTokens,
         List<LlmMessage> messages,
         String model,
-        Float temperature
-) {}
+        Float temperature,
+        Reasoning reasoning
+) {
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Reasoning(
+        String effort
+    ) {}
+}

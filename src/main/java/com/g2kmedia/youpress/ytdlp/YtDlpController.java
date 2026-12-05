@@ -1,5 +1,9 @@
 package com.g2kmedia.youpress.ytdlp;
 
+import com.g2kmedia.youpress.llm.OpenAiCompatibleClient;
+import com.g2kmedia.youpress.subtitles.SubtitlesChunker;
+import com.g2kmedia.youpress.subtitles.SubtitlesCleaner;
+import com.g2kmedia.youpress.video.VideoPipelineService;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -13,9 +17,13 @@ import java.io.IOException;
 public class YtDlpController {
 
     private final YtDlpService ytDlpService;
+    private final VideoPipelineService videoPipelineService;
+    private final SubtitlesCleaner subtitlesCleaner;
 
-    public YtDlpController (YtDlpService ytDlpService) {
+    public YtDlpController (YtDlpService ytDlpService, SubtitlesChunker subtitlesChunker, OpenAiCompatibleClient openAiCompatibleClient, VideoPipelineService videoPipelineService, SubtitlesCleaner subtitlesCleaner) {
         this.ytDlpService = ytDlpService;
+        this.videoPipelineService = videoPipelineService;
+        this.subtitlesCleaner = subtitlesCleaner;
     }
 
     @GetMapping("/version")
@@ -34,8 +42,8 @@ public class YtDlpController {
         return ytDlpService.generateVideoMetadataRecord(rawJsonString);
     }
 
-    // Temp API Endpoint for testing
-    @GetMapping(value = "subtitles", produces = MediaType.TEXT_PLAIN_VALUE)
+    // For Testing Only
+    @GetMapping(value = "/subtitles", produces = MediaType.TEXT_PLAIN_VALUE)
     public String getSubtitles(@RequestParam String url, @RequestParam(defaultValue = "en") String lang) throws IOException {
         return ytDlpService.downloadSubs(url, lang);
     }

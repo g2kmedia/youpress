@@ -15,4 +15,6 @@ llm:
   base-url: ${LLM_BASE_URL}
   api-key: ${LLM_API_KEY}
   model: ${LLM_MODEL}
-  chunk-size-words: 2500
+  reasoning-effort: none
+  chunk-size-words: 700
+  max-tokens: 4000

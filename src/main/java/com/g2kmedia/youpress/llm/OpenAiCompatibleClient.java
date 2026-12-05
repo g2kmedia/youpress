@@ -12,13 +12,27 @@ import java.util.List;
 public class OpenAiCompatibleClient implements LlmClient {
     private final RestClient restClient;
     private final String model;
+    private final LlmRequest.Reasoning reasoning;
+    private final Integer maxTokens;
 
     public OpenAiCompatibleClient(
             @Value("${llm.base-url}") String baseUrl,
             @Value("${llm.api-key}") String apiKey,
-            @Value("${llm.model}") String model
+            @Value("${llm.model}") String model,
+            @Value("${llm.reasoning-effort:}") String reasoningEffort,
+            @Value("${llm.max-tokens}") Integer maxTokens
     ) {
+        if (maxTokens == null || maxTokens <= 0) {
+            throw new IllegalArgumentException("llm.max-tokens must be > 0, got " + maxTokens);
+        }
+
         this.model = model;
+
+        this.reasoning = reasoningEffort.isBlank()
+                ? null
+                : new LlmRequest.Reasoning(reasoningEffort);
+
+        this.maxTokens = maxTokens;
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey)
@@ -26,13 +40,13 @@ public class OpenAiCompatibleClient implements LlmClient {
     }
 
     @Override
-    public String generate(String systemPrompt, String userText) {
+    public String generate (String systemPrompt, String userText) {
         List<LlmMessage> messages = List.of(
                 new LlmMessage("system", systemPrompt),
                 new LlmMessage("user", userText)
         );
 
-        LlmRequest request = new LlmRequest(null, messages, model, null);
+        LlmRequest request = new LlmRequest(maxTokens, messages, model, null, reasoning);
 
         LlmResponse response = restClient
                 .post()
@@ -41,6 +55,22 @@ public class OpenAiCompatibleClient implements LlmClient {
                 .retrieve()
                 .body(LlmResponse.class);
 
-        return response.choices().getFirst().message().content();
+        if (response == null || response.choices() == null || response.choices().isEmpty()) {
+            throw new IllegalStateException("Empty response from LLM");
+        }
+
+        System.out.println(response.usage());
+
+        var choice = response.choices().getFirst();
+
+        if (!"stop".equals(choice.finishReason())) {
+            throw new IllegalStateException("LLM stopped early, finish_reason=" + choice.finishReason());
+        }
+
+        if (choice.message() == null || choice.message().content() == null) {
+            throw new IllegalStateException("LLM did not return a message");
+        }
+
+        return choice.message().content();
     }
 }
