@@ -19,8 +19,8 @@ A Spring Boot service that watches YouTube channels for new videos, turns their 
 - [x] 2. Run yt-dlp from Java
 - [x] 3. Subtitle cleanup
 - [x] 4. Persistence with JPA
-- [ ] 5. LLM API call *(in progress)*
-- [ ] 6. RSS endpoint
+- [x] 5. LLM API call
+- [x] 6. RSS endpoint
 - [ ] 7. Async processing
 - [ ] 8. Dockerize
 - [ ] 9. Error handling, config cleanup, tests

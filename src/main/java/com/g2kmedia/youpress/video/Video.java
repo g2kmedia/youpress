@@ -92,7 +92,7 @@ public class Video {
         return articleText;
     }
 
-    public void setArticleText(String article_text) {
+    public void setArticleText(String articleText) {
         this.articleText = articleText;
     }
 

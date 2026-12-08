@@ -18,3 +18,7 @@ llm:
   reasoning-effort: none
   chunk-size-words: 700
   max-tokens: 4000
+
+feed:
+  link: "http://localhost:8080/"
+  max-items: 50
