@@ -21,7 +21,7 @@ A Spring Boot service that watches YouTube channels for new videos, turns their 
 - [x] 4. Persistence with JPA
 - [x] 5. LLM API call
 - [x] 6. RSS endpoint
-- [ ] 7. Async processing
+- [x] 7. Async processing
 - [ ] 8. Dockerize
 - [ ] 9. Error handling, config cleanup, tests
 - [ ] 10. Angular frontend for settings and management

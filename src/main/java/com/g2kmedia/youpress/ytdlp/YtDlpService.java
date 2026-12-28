@@ -11,8 +11,11 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 @Service
@@ -37,11 +40,10 @@ public class YtDlpService {
         }
     }
 
-    private String runYtDlpCommand(String... ytDlpArgs) {
+    private String runYtDlpCommand(Set<Integer> okExitCodes, String... ytDlpArgs) {
         List<String> ytDlpCommand = new ArrayList<>();
         ytDlpCommand.add(ytDlpPath);
         ytDlpCommand.addAll(List.of(ytDlpArgs));
-
 
         try {
             ProcessBuilder processBuilder = new ProcessBuilder(ytDlpCommand);
@@ -53,13 +55,17 @@ public class YtDlpService {
             String finalResults = String.join("\n", results);
 
             int exitCode = process.waitFor();
-            if (exitCode != 0) throw new RuntimeException("yt-dlp failed with exit code " + exitCode + ": " + finalResults);
-
+            if (!okExitCodes.contains(exitCode)) throw new RuntimeException("yt-dlp failed with exit code " + exitCode + ": " + finalResults);
 
             return finalResults;
         } catch (IOException | InterruptedException e) {
             throw new RuntimeException("Something went wrong:", e);
         }
+    }
+
+    // Overloading
+    private String runYtDlpCommand(String... ytDlpArgs) {
+        return runYtDlpCommand(Set.of(0, 101), ytDlpArgs);
     }
 
     public String ytDlpVersion() {
@@ -68,6 +74,23 @@ public class YtDlpService {
 
     public String ytDlpDumpJson(String videoUrl) {
         return runYtDlpCommand("--dump-json", "--skip-download", videoUrl);
+    }
+
+    public List<VideoMetadata> listVideosSince(String channelVideosUrl, LocalDate since) {
+        String output = runYtDlpCommand(
+                "--dump-json", "--skip-download",
+                "--dateafter", since.format(DateTimeFormatter.BASIC_ISO_DATE),
+                "--break-on-reject",
+                channelVideosUrl);
+
+        List<VideoMetadata> result = new ArrayList<>();
+        for (String line : output.lines().toList()) {
+            if (line.startsWith("{")) {
+                result.add(objectMapper.readValue(line, VideoMetadata.class));
+            }
+        }
+
+        return result;
     }
 
     public VideoMetadata generateVideoMetadataRecord(String rawJsonString) {
@@ -121,7 +144,7 @@ public class YtDlpService {
 
             try (Stream<Path> downloadedFiles = Files.list(tmpDir)) {
                 Path downloadedsubsPath = downloadedFiles.findFirst().orElseThrow(
-                        () -> new IllegalStateException("No subtitle file found for " + videoUrl)
+                        () -> new NoSubtitlesException("No subtitle file found for " + videoUrl)
                 );
 
                 return Files.readString(downloadedsubsPath);
