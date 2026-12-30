@@ -25,6 +25,10 @@ public class Video {
     @Enumerated(EnumType.STRING)
     private VideoStatus status;
 
+    private int numberOfRetries = 0;
+
+    private Instant nextRetryDate;
+
     @Column(columnDefinition = "TEXT")
     private String captionText;
 
@@ -78,6 +82,22 @@ public class Video {
 
     public void setStatus(VideoStatus status) {
         this.status = status;
+    }
+
+    public Integer getNumberOfRetries() {
+        return numberOfRetries;
+    }
+
+    public void setNumberOfRetries(Integer numberOfRetries) {
+        this.numberOfRetries = numberOfRetries;
+    }
+
+    public Instant getNextRetryDate() {
+        return nextRetryDate;
+    }
+
+    public void setNextRetryDate(Instant nextRetryDate) {
+        this.nextRetryDate = nextRetryDate;
     }
 
     public String getCaptionText() {

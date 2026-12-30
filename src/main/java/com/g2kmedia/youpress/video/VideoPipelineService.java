@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -88,24 +89,28 @@ public class VideoPipelineService {
 
                 List<VideoMetadata> foundVideos = ytDlpService.listVideosSince(channelVideosUrl, since);
 
-                foundVideos.forEach(video -> {
-                    if (videoRepository.existsById(video.id())) {
-                        return;
+                for (VideoMetadata video : foundVideos) {
+                    try {
+                        if (videoRepository.existsById(video.id())) {
+                            continue;
+                        }
+
+                        Video newVideo = new Video();
+                        newVideo.setVideoId(video.id());
+                        newVideo.setChannel(channel);
+                        newVideo.setTitle(video.title());
+
+                        LocalDate videoUploadDate = LocalDate.parse(video.uploadDate(), DateTimeFormatter.BASIC_ISO_DATE);
+                        newVideo.setUploadDate(videoUploadDate);
+
+                        newVideo.setStatus(VideoStatus.DISCOVERED);
+
+                        videoRepository.save(newVideo);
+                    } catch (Exception e) {
+                        logger.error("Failed to save video {} of channel {}", video.id(), channel.getChannelId(), e);
                     }
 
-                    Video newVideo = new Video();
-                    newVideo.setVideoId(video.id());
-                    newVideo.setChannel(channel);
-                    newVideo.setTitle(video.title());
-
-                    LocalDate videoUploadDate = LocalDate.parse(video.uploadDate(), DateTimeFormatter.BASIC_ISO_DATE);
-                    newVideo.setUploadDate(videoUploadDate);
-
-                    newVideo.setStatus(VideoStatus.DISCOVERED);
-
-                    videoRepository.save(newVideo);
-                });
-
+                }
                 channel.setLastCheckedAt(checkStartedAt);
                 channelRepository.save(channel);
             } catch (Exception e) {
@@ -116,7 +121,7 @@ public class VideoPipelineService {
 
     // Stage 2
     public void fetchNewSubtitles() {
-        List<Video> videos = videoRepository.findByStatusWithChannel(VideoStatus.DISCOVERED);
+        List<Video> videos = videoRepository.findDueByStatusWithChannel(VideoStatus.DISCOVERED, Instant.now());
 
         for (Video video : videos) {
             try {
@@ -129,11 +134,19 @@ public class VideoPipelineService {
 
                 video.setCaptionText(cleanedSubtitles);
                 video.setStatus(VideoStatus.SUBTITLES_FETCHED);
-
             } catch (NoSubtitlesException e) {
-                logger.info("No subtitles for video {}", video.getVideoId());
+                int numberOfRetries = video.getNumberOfRetries();
 
-                video.setStatus(VideoStatus.NO_SUBTITLES);
+                if (numberOfRetries <= 2) {
+                    video.setNumberOfRetries(numberOfRetries + 1);
+                    video.setNextRetryDate(Instant.now().plus(Duration.ofHours(24)));
+
+                    logger.info("No subtitles yet for video {}, retry {}", video.getVideoId(), video.getNumberOfRetries());
+                } else {
+                    video.setStatus(VideoStatus.NO_SUBTITLES);
+
+                    logger.info("No subtitles for video {}", video.getVideoId());
+                }
             } catch (Exception e) {
                 logger.error("Failed to download subtitles for video {}", video.getVideoId(), e);
 
