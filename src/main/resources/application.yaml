@@ -1,6 +1,8 @@
 spring:
   application:
     name: YouPress
+  datasource:
+    url: jdbc:h2:file:./data/youpress
 
   jpa:
     show-sql: true

@@ -2,7 +2,6 @@ package com.g2kmedia.youpress.ytdlp;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.BufferedReader;
@@ -72,16 +71,12 @@ public class YtDlpService {
         return runYtDlpCommand("--version");
     }
 
-    public String ytDlpDumpJson(String videoUrl) {
-        return runYtDlpCommand("--dump-json", "--skip-download", videoUrl);
-    }
-
     public List<VideoMetadata> listVideosSince(String channelVideosUrl, LocalDate since) {
         String output = runYtDlpCommand(
                 "--dump-json", "--skip-download",
                 "--dateafter", since.format(DateTimeFormatter.BASIC_ISO_DATE),
                 "--break-on-reject",
-                channelVideosUrl);
+                "--", channelVideosUrl);
 
         List<VideoMetadata> result = new ArrayList<>();
         for (String line : output.lines().toList()) {
@@ -91,14 +86,6 @@ public class YtDlpService {
         }
 
         return result;
-    }
-
-    public VideoMetadata generateVideoMetadataRecord(String rawJsonString) {
-        try {
-            return objectMapper.readValue(rawJsonString, VideoMetadata.class);
-        } catch (JacksonException e) {
-            throw new RuntimeException("Could not parse yt-dlp metadata", e);
-        }
     }
 
     private boolean isSubtitleMissing(Path tmpDir) throws IOException {
@@ -125,7 +112,7 @@ public class YtDlpService {
                     "--convert-subs", "vtt", // convert to .vtt to keep the subs format consistent
                     "-o", "%(id)s",
                     "-P", tmpDir.toString(),
-                    videoUrl
+                    "--", videoUrl
             );
 
             // Fallback: download automatically generated subtitles
@@ -138,7 +125,7 @@ public class YtDlpService {
                         "--convert-subs", "vtt",
                         "-o", "%(id)s",
                         "-P", tmpDir.toString(),
-                        videoUrl
+                        "--", videoUrl
                 );
             }
 

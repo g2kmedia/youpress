@@ -15,16 +15,17 @@ A Spring Boot service that watches YouTube channels for new videos, turns their 
 
 ## Roadmap
 
-- [x] 1. Project setup
-- [x] 2. Run yt-dlp from Java
-- [x] 3. Subtitle cleanup
-- [x] 4. Persistence with JPA
-- [x] 5. LLM API call
-- [x] 6. RSS endpoint
-- [x] 7. Async processing
-- [ ] 8. Dockerize
-- [ ] 9. Error handling, config cleanup, tests
-- [ ] 10. Angular frontend for settings and management
+- [x] Project setup
+- [x] Run yt-dlp from Java
+- [x] Subtitle cleanup
+- [x] Persistence with JPA
+- [x] LLM API call
+- [x] RSS endpoint
+- [x] Async processing
+- [x] Dockerize
+- [ ] Angular frontend for settings and management
+- [ ] Error handling, config cleanup, tests
+
 
 > [!WARNING]
 > **Work in progress.** Features are incomplete, and the schema and endpoints may change without notice. Some endpoints are temporary test endpoints.
